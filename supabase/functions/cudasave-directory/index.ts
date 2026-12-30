@@ -19,7 +19,11 @@ Deno.serve(async (req: Request) => {
       let q = null, lat = null, lng = null, radius = null;
       if (typeof p.q === 'string' && p.q.trim()) {
         if (p.q.length > 100) return json({error: 'Invalid search'}, 400);
-        q = p.q.toLowerCase().replace(/[,\s]+/g, ' ').trim();
+        q = p.q.toLowerCase().replace(/[,\s]+/g, ' ').trim().replace(/^(\d{5})-\d{4}$/, '$1');
+        if (/^\d{5}$/.test(q)) {
+          radius = p.radius ?? 25;
+          if (typeof radius !== 'number' || !Number.isFinite(radius) || radius<1 || radius>100) return json({error:'Invalid search radius'},400);
+        }
       } else {
         ({lat, lng, radius} = p);
         if (![lat,lng,radius].every(v => typeof v === 'number' && Number.isFinite(v)) || Math.abs(lat)>90 || Math.abs(lng)>180 || radius<1 || radius>100) return json({error: 'Invalid coordinates'},400);

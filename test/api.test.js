@@ -60,8 +60,19 @@ test('HTTPS directory uses only public gateway credential and rejects upstream e
 });
 test('ZIP+4 search matches the five-digit imported ZIP',async()=>{
   const result=await search(async payload=>{
-    assert.deepEqual(payload,{action:'search',q:'93721'});
+    assert.deepEqual(payload,{action:'search',q:'93721',radius:25});
     return [];
   })(req('/api/credit-unions?q=93721-2269'));
   assert.equal(result.status,200);
+});
+
+test('ZIP search passes the selected radius and rejects out-of-range radius',async()=>{
+  const handler=search(async payload=>{
+    assert.deepEqual(payload,{action:'search',q:'95370',radius:50});
+    return [{slug:'nearby'}];
+  });
+  const r=await handler(req('/api/credit-unions?q=95370&radius_miles=50'));
+  assert.equal(r.status,200);
+  assert.deepEqual(await r.json(),[{slug:'nearby'}]);
+  assert.equal((await handler(req('/api/credit-unions?q=95370&radius_miles=101'))).status,400);
 });

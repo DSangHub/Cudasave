@@ -10,7 +10,11 @@ export function createHandler(call = directory) {
       if (term.length > 100) return Response.json({error:'Enter a city, ZIP code or credit union name up to 100 characters.'}, {status:400});
       const q = term.toLowerCase().replace(/[,\s]+/g, ' ').trim().replace(/^(\d{5})-\d{4}$/, '$1');
       if (!q) return Response.json({error:'Enter a city, ZIP code or credit union name.'},{status:400});
-      payload = {action:'search',q};
+      if (/^\d{5}$/.test(q)) {
+        const radius = Number(p.get('radius_miles') ?? 25);
+        if (!Number.isFinite(radius) || radius < 1 || radius > 100) return Response.json({error:'Valid search radius (1–100 miles) is required.'},{status:400});
+        payload = {action:'search',q,radius};
+      } else payload = {action:'search',q};
     } else {
       const lat = Number(p.get('lat'));
       const lng = Number(p.get('lng'));
