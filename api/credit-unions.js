@@ -8,7 +8,7 @@ export function createHandler(call = directory) {
     let payload;
     if (term) {
       if (term.length > 100) return Response.json({error:'Enter a city, ZIP code or credit union name up to 100 characters.'}, {status:400});
-      const q = term.toLowerCase().replace(/[,\s]+/g, ' ').trim();
+      const q = term.toLowerCase().replace(/[,\s]+/g, ' ').trim().replace(/^(\d{5})-\d{4}$/, '$1');
       if (!q) return Response.json({error:'Enter a city, ZIP code or credit union name.'},{status:400});
       payload = {action:'search',q};
     } else {

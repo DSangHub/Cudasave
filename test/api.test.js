@@ -58,3 +58,10 @@ test('HTTPS directory uses only public gateway credential and rejects upstream e
   assert.deepEqual(result,[]);
   await assert.rejects(directory(p,async()=>Response.json({}, {status:503})),/503/);
 });
+test('ZIP+4 search matches the five-digit imported ZIP',async()=>{
+  const result=await search(async payload=>{
+    assert.deepEqual(payload,{action:'search',q:'93721'});
+    return [];
+  })(req('/api/credit-unions?q=93721-2269'));
+  assert.equal(result.status,200);
+});
