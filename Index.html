@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>cudasave.com — Credit Union Direct Access Savings</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f4f7fb; color: #0f172a; }
+    header { background: #0b3b60; color: #fff; padding: 3rem 1.5rem; text-align: center; }
+    header h1 { margin: 0 0 0.5rem; font-size: 2.25rem; }
+    header p { max-width: 650px; margin: 0 auto 1.5rem; opacity: 0.9; line-height: 1.5; }
+    .search-bar { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
+    button, .btn {
+      background: #10b981; color: #fff; border: none; padding: 0.75rem 1.25rem;
+      border-radius: 8px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block;
+    }
+    button:hover, .btn:hover { background: #059669; }
+    .btn-secondary { background: #e2e8f0; color: #0b3b60; margin-top: 0.5rem; font-size: 0.9rem; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    main { max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; }
+    .card {
+      background: #fff; padding: 1.25rem; border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .card h3 { margin: 0 0 0.25rem; color: #0b3b60; }
+    .meta { font-size: 0.85rem; color: #64748b; margin-bottom: 0.75rem; }
+    .promo { background: #ecfdf5; color: #065f46; padding: 0.4rem 0.6rem; border-radius: 6px; font-size: 0.85rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>cudasave.com</h1>
+    <p><strong>Credit Union Direct Access Savings.</strong> Free membership, online sign-up, and signup bonuses—from credit cards to auto and home equity loans.</p>
+    <div class="search-bar">
+      <button onclick="findNearby()">Find Credit Unions Near Me</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="status" style="text-align:center; color:#475569;">Click the button above to locate credit unions near you.</p>
+    <div id="results" class="grid"></div>
+  </main>
+
+  <script>
+    const API_BASE = 'http://localhost:3000'; // Replace with your production API URL
+
+    function findNearby() {
+      const status = document.getElementById('status');
+      status.textContent = 'Locating you...';
+
+      if (!navigator.geolocation) {
+        status.textContent = 'Geolocation is not supported by your browser.';
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        async ({ coords }) => {
+          status.textContent = 'Searching credit unions nearby...';
+          try {
+            const res = await fetch(`${API_BASE}/api/credit-unions?lat=${coords.latitude}&lng=${coords.longitude}&radius_miles=25`);
+            const data = await res.json();
+            renderCards(data);
+            status.textContent = data.length ? `Showing ${data.length} credit unions near you.` : 'No local credit unions found in range.';
+          } catch (e) {
+            status.textContent = 'Could not reach backend API.';
+          }
+        },
+        () => {
+          status.textContent = 'Location access denied. Please allow location permissions.';
+        }
+      );
+    }
+
+    function renderCards(items) {
+      const container = document.getElementById('results');
+      container.innerHTML = items.map(cu => `
+        <div class="card">
+          <div>
+            <h3>${cu.name}</h3>
+            <div class="meta">${cu.city}, ${cu.state} &bull; ${cu.distance_miles} mi away ${cu.online_join ? '&bull; Online Join' : ''}</div>
+            ${cu.promo_text ? `<div class="promo">${cu.promo_text}</div>` : ''}
+          </div>
+          <div>
+            <a class="btn" href="${API_BASE}/go/${cu.slug}" target="_blank" rel="noopener">Join / View Offers</a>
+            <a class="btn btn-secondary" href="${API_BASE}/go/${cu.slug}/loans" target="_blank" rel="noopener">Want to refinance your current loan?</a>
+          </div>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>
