@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/go/:slug/:route_type",
+      "destination": "/api/go?slug=:slug&route_type=:route_type"
+    },
+    {
+      "source": "/go/:slug",
+      "destination": "/api/go?slug=:slug"
+    }
+  ]
+}

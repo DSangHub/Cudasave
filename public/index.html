@@ -44,7 +44,7 @@
   </main>
 
   <script>
-    const API_BASE = 'http://localhost:3000'; // Replace with your production API URL
+    const API_BASE = ''; // Same-origin Vercel functions
 
     function findNearby() {
       const status = document.getElementById('status');
@@ -61,10 +61,11 @@
           try {
             const res = await fetch(`${API_BASE}/api/credit-unions?lat=${coords.latitude}&lng=${coords.longitude}&radius_miles=25`);
             const data = await res.json();
+            if (!res.ok || !Array.isArray(data)) throw new Error(data.error || 'Search unavailable.');
             renderCards(data);
             status.textContent = data.length ? `Showing ${data.length} credit unions near you.` : 'No local credit unions found in range.';
           } catch (e) {
-            status.textContent = 'Could not reach backend API.';
+            status.textContent = e instanceof SyntaxError ? 'Search is temporarily unavailable.' : (e.message === 'Failed to fetch' ? 'Could not reach the search service.' : e.message);
           }
         },
         () => {
@@ -75,19 +76,30 @@
 
     function renderCards(items) {
       const container = document.getElementById('results');
-      container.innerHTML = items.map(cu => `
-        <div class="card">
-          <div>
-            <h3>${cu.name}</h3>
-            <div class="meta">${cu.city}, ${cu.state} &bull; ${cu.distance_miles} mi away ${cu.online_join ? '&bull; Online Join' : ''}</div>
-            ${cu.promo_text ? `<div class="promo">${cu.promo_text}</div>` : ''}
-          </div>
-          <div>
-            <a class="btn" href="${API_BASE}/go/${cu.slug}" target="_blank" rel="noopener">Join / View Offers</a>
-            <a class="btn btn-secondary" href="${API_BASE}/go/${cu.slug}/loans" target="_blank" rel="noopener">Want to refinance your current loan?</a>
-          </div>
-        </div>
-      `).join('');
+      container.replaceChildren();
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text) node.textContent = text;
+        return node;
+      }
+      for (const cu of items) {
+        const card = el('div', 'card');
+        const details = el('div');
+        details.append(el('h3', '', cu.name), el('div', 'meta',
+          [cu.city, cu.state].filter(Boolean).join(', ') + ' • ' + cu.distance_miles + ' mi away' + (cu.online_join ? ' • Online Join' : '')));
+        if (cu.promo_text) details.append(el('div', 'promo', cu.promo_text));
+        const actions = el('div');
+        for (const [path, label, style] of [['', 'Join / View Offers', 'btn'], ['/loans', 'Want to refinance your current loan?', 'btn btn-secondary']]) {
+          const link = el('a', style, label);
+          link.href = '/go/' + encodeURIComponent(cu.slug) + path;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          actions.append(link);
+        }
+        card.append(details, actions);
+        container.append(card);
+      }
     }
   </script>
 </body>
