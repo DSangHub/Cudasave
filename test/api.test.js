@@ -37,3 +37,8 @@ test('redirect returns 404 or rejects unsafe destination', async () => {
   assert.equal((await redirect(async()=>({rows:[]}))(req('/api/go?slug=example'))).status,404);
   assert.equal((await redirect(async()=>({rows:[{target_url:'javascript:alert(1)'}]}))(req('/api/go?slug=example'))).status,502);
 });
+test('typed search uses parameterized city or ZIP matching', async () => {
+  const handler=search(async(sql,args)=>{assert.match(sql,/strpos/);assert.deepEqual(args,['fresno ca']);return {rows:[]};});
+  const res=await handler(req('/api/credit-unions?q=Fresno%2C%20CA'));
+  assert.equal(res.status,200);assert.deepEqual(await res.json(),[]);
+});

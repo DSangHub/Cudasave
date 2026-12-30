@@ -1,10 +1,11 @@
 import {readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
-const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-if (!html.includes('<title>') || !html.includes('findNearby')) throw new Error('Homepage missing');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
-if (!script) throw new Error('Homepage script missing');
-new Script(script);
+for(const [page,script] of [['index.html','site.js'],['admin.html','admin.js']]){
+  const html=readFileSync(new URL('../public/'+page,import.meta.url),'utf8');
+  if(!html.includes('<title>')||!html.includes('/'+script))throw new Error('Page missing: '+page);
+  new Script(readFileSync(new URL('../public/'+script,import.meta.url),'utf8'));
+}
 await import('../api/credit-unions.js');
 await import('../api/go.js');
-console.log('Homepage and serverless entry points validated.');
+await import('../api/admin.js');
+console.log('Public site, admin page and serverless entry points validated.');
